@@ -82,7 +82,7 @@ html, body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .hidden { display: none !important; }
@@ -108,9 +108,11 @@ html, body {
 
 /* Institutional Navy Sidebar */
 .sidebar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  height: 100vh;
+  left: 0;
+  bottom: 0;
+  height: 100dvh;
   width: var(--sidebar-w);
   flex-shrink: 0;
   background: var(--navy);
@@ -294,6 +296,7 @@ html, body {
 /* Main Column */
 .main-column {
   flex: 1;
+  margin-left: var(--sidebar-w);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1686,6 +1689,7 @@ mark {
   }
   .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
   .sidebar-scrim { position: fixed; inset: 0; background: rgba(10, 22, 40, 0.5); z-index: 45; }
+  .main-column { margin-left: 0; }
   .topbar {
     padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.9rem 0.6rem;
     flex-direction: column;
