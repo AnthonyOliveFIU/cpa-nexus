@@ -1,0 +1,17 @@
+{
+  "name": "CPA Nexus — CPA Exam Repository & Simulator",
+  "short_name": "CPA Nexus",
+  "description": "Exhaustive CPA Evolution study database and Prometric-style MCQ & Task-Based Simulation practice exam platform.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#0a1628",
+  "icons": [
+    {
+      "src": "assets/cpa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
