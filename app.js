@@ -47,33 +47,186 @@
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
 
+  function normalizeState(parsed) {
+    if (!parsed || typeof parsed !== "object") return structuredClone(DEFAULT_STATE);
+    return {
+      ...structuredClone(DEFAULT_STATE),
+      ...parsed,
+      completed: parsed.completed || {},
+      pinned: parsed.pinned || {},
+      concepts: parsed.concepts || {},
+      notes: parsed.notes || {},
+      customUnits: Array.isArray(parsed.customUnits) ? parsed.customUnits : [],
+      customLinks: parsed.customLinks || {},
+      examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : []
+    };
+  }
+
+  function hasAnyProgress(st) {
+    return (
+      Object.keys(st.completed || {}).length > 0 ||
+      Object.keys(st.pinned || {}).length > 0 ||
+      Object.keys(st.concepts || {}).length > 0 ||
+      Object.keys(st.notes || {}).length > 0 ||
+      (st.customUnits || []).length > 0 ||
+      Object.keys(st.customLinks || {}).length > 0 ||
+      (st.examHistory || []).length > 0
+    );
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULT_STATE);
-      const parsed = JSON.parse(raw);
-      return {
-        ...structuredClone(DEFAULT_STATE),
-        ...parsed,
-        completed: parsed.completed || {},
-        pinned: parsed.pinned || {},
-        concepts: parsed.concepts || {},
-        notes: parsed.notes || {},
-        customUnits: Array.isArray(parsed.customUnits) ? parsed.customUnits : [],
-        customLinks: parsed.customLinks || {},
-        examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : []
-      };
+      return normalizeState(JSON.parse(raw));
     } catch {
       return structuredClone(DEFAULT_STATE);
+    }
+  }
+
+  /* IndexedDB mirror protects against partial Safari/browser storage eviction */
+  function openIdb() {
+    return new Promise((resolve) => {
+      if (!("indexedDB" in window)) return resolve(null);
+      try {
+        const req = indexedDB.open("cpaNexusDB", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbSetState(snapshot) {
+    const db = await openIdb();
+    if (!db) return;
+    try {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(snapshot, "state");
+    } catch {
+      // Ignore IDB failure
+    }
+  }
+
+  async function idbGetState() {
+    const db = await openIdb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction("kv", "readonly");
+        const req = tx.objectStore("kv").get("state");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  function updateDeviceSaveBadge(timestamped = false) {
+    const el = $("deviceSaveText");
+    if (!el) return;
+    if (timestamped) {
+      const now = new Date();
+      const hm = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      el.textContent = `Saved on device · ${hm}`;
+    } else {
+      el.textContent = "Auto-saved on device";
     }
   }
 
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      idbSetState(structuredClone(state));
+      updateDeviceSaveBadge(true);
     } catch {
       toast("Storage quota warning: export a JSON backup.");
     }
+  }
+
+  /* -------------------- Cross-Device 1-Tap Sync Link & Recovery Code -------------------- */
+  function bytesToB64Url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function b64UrlToBytes(str) {
+    let norm = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (norm.length % 4) norm += "=";
+    const bin = atob(norm);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function encodeSyncCode() {
+    const payloadJson = JSON.stringify(state);
+    const rawBytes = new TextEncoder().encode(payloadJson);
+    if (typeof CompressionStream === "function") {
+      try {
+        const cs = new CompressionStream("deflate-raw");
+        const writer = cs.writable.getWriter();
+        writer.write(rawBytes);
+        writer.close();
+        const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+        return `CPANXZ:${bytesToB64Url(compressed)}`;
+      } catch {
+        // Fallback to plain base64url below
+      }
+    }
+    return `CPANX1:${bytesToB64Url(rawBytes)}`;
+  }
+
+  async function decodeSyncCode(input) {
+    let code = String(input || "").trim();
+    if (!code) throw new Error("Empty sync code");
+    if (code.includes("sync=")) {
+      const match = code.match(/[?&#]sync=([^&#\s]+)/);
+      if (match) code = decodeURIComponent(match[1]);
+    }
+    if (code.startsWith("CPANXZ:")) {
+      if (typeof DecompressionStream !== "function") {
+        throw new Error("Compressed sync code requires a modern browser.");
+      }
+      const bytes = b64UrlToBytes(code.slice(7));
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const rawText = await new Response(ds.readable).text();
+      return normalizeState(JSON.parse(rawText));
+    }
+    if (code.startsWith("CPANX1:")) {
+      const bytes = b64UrlToBytes(code.slice(7));
+      const rawText = new TextDecoder().decode(bytes);
+      return normalizeState(JSON.parse(rawText));
+    }
+    throw new Error("Unrecognized recovery code format.");
+  }
+
+  async function buildSyncUrl() {
+    const code = await encodeSyncCode();
+    const base = `${location.origin}${location.pathname}`;
+    return `${base}?sync=${encodeURIComponent(code)}`;
+  }
+
+  function applyImportedState(nextState, message) {
+    Object.assign(state, normalizeState(nextState));
+    saveState();
+    ui.examSession = null;
+    ui.examLastResult = null;
+    updateKPIsAndNav();
+    if (ui.view === "reader" && ui.unitId) renderUnitReader(ui.unitId);
+    else if (ui.view === "repo" && ui.sectionId) renderRepoDetail(ui.sectionId);
+    else navigate("overview");
+    if (message) toast(message);
   }
 
   function toast(msg) {
@@ -1740,7 +1893,7 @@
       if (embedBtn) {
         const ytId = embedBtn.dataset.embedYt;
         if ($("videoEmbedFrame") && $("videoEmbedWrap")) {
-          $("videoEmbedFrame").src = `https://www.youtube.com/embed/${ytId}?autoplay=1`;
+          $("videoEmbedFrame").src = `https://www.youtube.com/embed/${ytId}?autoplay=1&playsinline=1&rel=0`;
           $("videoEmbedWrap").classList.remove("hidden");
           $("videoEmbedWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
@@ -1925,6 +2078,58 @@
       toast("Resource link attached.");
     });
 
+    $("copySyncLinkBtn")?.addEventListener("click", async () => {
+      try {
+        const url = await buildSyncUrl();
+        await navigator.clipboard.writeText(url);
+        toast("1-Tap Sync Link copied! Open it on your phone or laptop.");
+      } catch {
+        toast("Unable to copy automatically; try Copy Recovery Code.");
+      }
+    });
+
+    if ($("shareSyncLinkBtn")) {
+      if (typeof navigator.share !== "function") {
+        $("shareSyncLinkBtn").classList.add("hidden");
+      } else {
+        $("shareSyncLinkBtn").addEventListener("click", async () => {
+          try {
+            const url = await buildSyncUrl();
+            await navigator.share({
+              title: "CPA Nexus Study Progress Sync",
+              text: "Open this link on your device to load your CPA Nexus study progress:",
+              url
+            });
+          } catch {
+            // User canceled share sheet
+          }
+        });
+      }
+    }
+
+    $("copyRecoveryCodeBtn")?.addEventListener("click", async () => {
+      try {
+        const code = await encodeSyncCode();
+        await navigator.clipboard.writeText(code);
+        toast("Recovery Code copied to clipboard.");
+      } catch {
+        toast("Unable to copy code.");
+      }
+    });
+
+    $("restoreCodeBtn")?.addEventListener("click", async () => {
+      const raw = $("restoreCodeInput")?.value.trim();
+      if (!raw) return toast("Paste a Sync Link or Recovery Code first.");
+      try {
+        const decoded = await decodeSyncCode(raw);
+        if ($("restoreCodeInput")) $("restoreCodeInput").value = "";
+        closeModal("dataModalBackdrop");
+        applyImportedState(decoded, "Progress synced to this device.");
+      } catch {
+        toast("Invalid Sync Link or Recovery Code.");
+      }
+    });
+
     $("exportJsonBtn")?.addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
@@ -1980,11 +2185,36 @@
   }
 
   /* -------------------- Initialization -------------------- */
-  function init() {
+  async function init() {
     applyTheme(localStorage.getItem(THEME_KEY) || "light");
     bindEvents();
     updateKPIsAndNav();
     applyHashRoute();
+
+    // Recover from IndexedDB backup if localStorage was wiped
+    if (!hasAnyProgress(state)) {
+      const idbBackup = await idbGetState();
+      if (idbBackup && hasAnyProgress(idbBackup)) {
+        Object.assign(state, normalizeState(idbBackup));
+        saveState();
+        updateKPIsAndNav();
+        if (ui.view === "overview") renderOverview();
+      }
+    }
+
+    // Apply ?sync=... or #sync=... cross-device transfer link automatically
+    const params = new URLSearchParams(location.search);
+    const rawSync = params.get("sync") || (location.hash.startsWith("#sync=") ? location.hash.slice(6) : "");
+    if (rawSync) {
+      try {
+        const incoming = await decodeSyncCode(decodeURIComponent(rawSync));
+        applyImportedState(incoming, "Synced study progress loaded onto this device.");
+      } catch {
+        toast("Invalid or corrupted Sync Link.");
+      } finally {
+        history.replaceState(null, "", `${location.pathname}#overview`);
+      }
+    }
   }
 
   if (document.readyState === "loading") {
