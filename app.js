@@ -12,7 +12,9 @@
     completed: {},       // { [unitId]: true }
     pinned: {},          // { [unitId]: true }
     concepts: {},        // { [unitId]: { [idx]: true } }
+    quickChecks: {},     // { [unitId]: true }
     notes: {},           // { [unitId]: string }
+    lastUnitId: null,
     customUnits: [],     // user-created units
     customLinks: {},     // { [unitId]: { videos: [], resources: [] } }
     examHistory: []      // [{ id, date, scopeLabel, mode, scaledScore, rawPct, mcqScore, tbsScore, durationSec }]
@@ -21,13 +23,14 @@
   const state = loadState();
 
   const ui = {
-    view: "overview",       // overview | repo | index | pinned | search | reader | exam
+    view: "overview",       // overview | repo | index | pinned | search | progress | reader | exam
     prevView: "overview",
     sectionId: null,
     unitId: null,
     query: "",
     filterLevel: "all",
     filterStatus: "all",
+    progressTab: "all",     // all | units | notes | exams
     quickCheckState: {},    // { [unitId]: { selected: number|null, checked: boolean } }
     examScope: "FAR",       // FAR | AUD | REG | BAR | ISC | TCP | CORE | ALL
     examSession: null,      // active runner state
@@ -36,6 +39,29 @@
     calcExpr: "0",
     calcFresh: true
   };
+
+  const SECTION_SHORT_NAMES = {
+    far: "Financial Acct.",
+    aud: "Auditing & Attest.",
+    reg: "Taxation & Reg.",
+    bar: "Business Analysis",
+    isc: "Info Systems",
+    tcp: "Tax Compliance"
+  };
+
+  /* -------------------- 16px Monochrome Section Icons -------------------- */
+  function getSectionIconSvg(sectionId, size = 16) {
+    const paths = {
+      far: `<path d="M12 3v18M3 7h18"/><path d="M5 7l-2.5 6h5L5 7zM19 7l-2.5 6h5L19 7z"/><path d="M8 21h8"/>`,
+      aud: `<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>`,
+      reg: `<path d="M3 21h18M4 10h16M5 6l7-3 7 3"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8"/>`,
+      bar: `<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V9M18 17V6"/>`,
+      isc: `<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>`,
+      tcp: `<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>`
+    };
+    const inner = paths[sectionId] || paths.far;
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  }
 
   /* -------------------- DOM Helpers -------------------- */
   const $ = (id) => document.getElementById(id);
@@ -55,7 +81,9 @@
       completed: parsed.completed || {},
       pinned: parsed.pinned || {},
       concepts: parsed.concepts || {},
+      quickChecks: parsed.quickChecks || {},
       notes: parsed.notes || {},
+      lastUnitId: parsed.lastUnitId || null,
       customUnits: Array.isArray(parsed.customUnits) ? parsed.customUnits : [],
       customLinks: parsed.customLinks || {},
       examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : []
@@ -67,7 +95,9 @@
       Object.keys(st.completed || {}).length > 0 ||
       Object.keys(st.pinned || {}).length > 0 ||
       Object.keys(st.concepts || {}).length > 0 ||
+      Object.keys(st.quickChecks || {}).length > 0 ||
       Object.keys(st.notes || {}).length > 0 ||
+      Boolean(st.lastUnitId) ||
       (st.customUnits || []).length > 0 ||
       Object.keys(st.customLinks || {}).length > 0 ||
       (st.examHistory || []).length > 0
@@ -403,13 +433,12 @@
     const pinnedCount = allUnits.filter((u) => state.pinned[u.id]).length;
     const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
 
-    if ($("statUnits")) $("statUnits").textContent = `${completedCount} / ${total}`;
-    if ($("heroProgressFill")) $("heroProgressFill").style.width = `${pct}%`;
+    if ($("statUnits")) $("statUnits").textContent = `${completedCount} of ${total} topics mastered`;
+    if ($("navProgressMeta")) $("navProgressMeta").textContent = `${pct}%`;
 
     const bank = getExamBank();
     const mcqCount = bank.mcqs.length;
     const tbsCount = bank.tbs.length;
-    if ($("statBank")) $("statBank").textContent = String(mcqCount + tbsCount);
     if ($("statResources")) $("statResources").textContent = `${mcqCount} MCQs · ${tbsCount} TBSs`;
 
     if ($("statAvgScore")) {
@@ -418,14 +447,17 @@
         const avg = Math.round(
           state.examHistory.reduce((acc, h) => acc + h.scaledScore, 0) / state.examHistory.length
         );
-        $("statAvgScore").textContent = `${latest.scaledScore} (Avg ${avg})`;
+        $("statAvgScore").textContent = `Latest Mock: ${latest.scaledScore} (Avg ${avg})`;
       } else {
-        $("statAvgScore").textContent = "Ready";
+        $("statAvgScore").textContent = "Mock Exam Ready";
       }
     }
 
     if ($("navTotalUnits")) $("navTotalUnits").textContent = String(total);
-    if ($("pinnedCountBadge")) $("pinnedCountBadge").textContent = String(pinnedCount);
+    if ($("pinnedCountBadge")) {
+      $("pinnedCountBadge").textContent = String(pinnedCount);
+      $("pinnedCountBadge").classList.toggle("hidden", pinnedCount === 0);
+    }
     if ($("mobilePinnedBadge")) {
       $("mobilePinnedBadge").textContent = String(pinnedCount);
       $("mobilePinnedBadge").classList.toggle("hidden", pinnedCount === 0);
@@ -444,11 +476,12 @@
     const buildNavBtn = (sec) => {
       const units = getMergedUnitsForSection(sec);
       const done = units.filter((u) => state.completed[u.id]).length;
-      const isActive = ui.view === "repo" && ui.sectionId === sec.id;
+      const isActive = (ui.view === "repo" || ui.view === "reader") && ui.sectionId === sec.id;
+      const shortLabel = SECTION_SHORT_NAMES[sec.id] || sec.name;
       return `
-        <button class="nav-item ${isActive ? "active" : ""}" data-nav-section="${esc(sec.id)}">
-          <span class="nav-code-tag">${esc(sec.code)}</span>
-          <span>${esc(sec.name)}</span>
+        <button class="nav-item ${isActive ? "active" : ""}" data-nav-section="${esc(sec.id)}" type="button" title="${esc(sec.code)} — ${esc(sec.name)}">
+          ${getSectionIconSvg(sec.id, 15)}
+          <span class="nav-label">${esc(sec.code)} &middot; ${esc(shortLabel)}</span>
           <span class="nav-meta">${done}/${units.length}</span>
         </button>
       `;
@@ -461,6 +494,7 @@
   function updateActiveNavIndicators() {
     $("navOverviewBtn")?.classList.toggle("active", ui.view === "overview");
     $("navExamHubBtn")?.classList.toggle("active", ui.view === "exam");
+    $("navProgressBtn")?.classList.toggle("active", ui.view === "progress");
     $("navAllUnitsBtn")?.classList.toggle("active", ui.view === "index");
     $("navPinnedBtn")?.classList.toggle("active", ui.view === "pinned");
 
@@ -475,6 +509,7 @@
       "hubSection",
       "repoDetailSection",
       "queryResultsSection",
+      "progressSection",
       "unitReaderSection",
       "examSection"
     ];
@@ -528,6 +563,9 @@
     } else if (view === "search") {
       renderQueryResults("search");
       updateHash(`#search/${encodeURIComponent(ui.query)}`);
+    } else if (view === "progress") {
+      renderProgressView();
+      updateHash("#progress");
     } else if (view === "exam") {
       renderExamView();
       updateHash("#exam");
@@ -548,6 +586,8 @@
       navigate("overview");
     } else if (raw === "exam") {
       navigate("exam");
+    } else if (raw === "progress") {
+      navigate("progress");
     } else if (raw === "index") {
       navigate("index", { resetFilters: true });
     } else if (raw === "pinned") {
@@ -569,43 +609,63 @@
     }
   }
 
-  /* -------------------- 1. Overview Hub -------------------- */
+  /* -------------------- 1. Quiet Executive Overview -------------------- */
   function renderOverview() {
     showOnlySection("hubSection");
-    setBreadcrumbs([{ label: "CPA Exam Overview" }]);
+    setBreadcrumbs([{ label: "CPA Overview" }]);
+
+    const resumeEl = $("resumeStrip");
+    if (resumeEl) {
+      const lastFound = state.lastUnitId ? findUnitById(state.lastUnitId) : null;
+      const starterFound = findUnitById("far-conceptual-framework");
+      const target = lastFound || starterFound;
+      if (target) {
+        const label = lastFound ? "Continue Reading" : "Start Blueprint";
+        resumeEl.innerHTML = `
+          <div class="resume-card">
+            <div class="resume-info">
+              <span class="resume-label">${esc(label)}</span>
+              <span class="resume-code">${esc(target.unit.code || target.section.code)}</span>
+              <span class="resume-title">${esc(target.unit.title)}</span>
+            </div>
+            <div class="resume-actions">
+              <button class="btn btn-primary btn-sm" type="button" data-open-unit="${esc(target.unit.id)}">
+                ${lastFound ? "Resume Topic &rarr;" : "Open Topic &rarr;"}
+              </button>
+              <button class="btn btn-subtle btn-sm" type="button" id="hubLaunchExamBtn">
+                Exam Simulator
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        resumeEl.innerHTML = "";
+      }
+    }
 
     const sections = getSections();
-    const renderCards = (group) =>
+    const renderRows = (group) =>
       sections
         .filter((s) => s.group === group)
         .map((sec) => {
           const units = getMergedUnitsForSection(sec);
           const done = units.filter((u) => state.completed[u.id]).length;
-          const pct = units.length ? Math.round((done / units.length) * 100) : 0;
           return `
-            <article class="repo-card" style="--repo-color: ${esc(sec.color)}" data-open-section="${esc(sec.id)}" tabindex="0" role="button">
-              <div class="repo-card-head">
-                <span class="repo-code-badge">${esc(sec.code)}</span>
-                <span class="repo-format-meta">${esc(sec.examFormat)}</span>
-              </div>
-              <h3>${esc(sec.name)}</h3>
-              <p>${esc(sec.description)}</p>
-              <div class="repo-card-foot">
-                <div class="repo-progress-label">
-                  <span>${esc(sec.weightNote)}</span>
-                  <strong>${done}/${units.length}</strong>
-                </div>
-                <div class="progress-track">
-                  <div class="progress-fill" style="width: ${pct}%"></div>
-                </div>
-              </div>
-            </article>
+            <button class="compact-field-row" type="button" data-open-section="${esc(sec.id)}">
+              ${getSectionIconSvg(sec.id, 16)}
+              <span class="compact-field-code">${esc(sec.code)}</span>
+              <span class="compact-field-name">${esc(sec.name)}</span>
+              <span class="compact-field-meta ${done > 0 ? "has-progress" : ""}">
+                <span>${done}/${units.length}</span>
+                <span aria-hidden="true">&rsaquo;</span>
+              </span>
+            </button>
           `;
         })
         .join("");
 
-    if ($("coreReposGrid")) $("coreReposGrid").innerHTML = renderCards("Core");
-    if ($("disciplineReposGrid")) $("disciplineReposGrid").innerHTML = renderCards("Discipline");
+    if ($("coreReposGrid")) $("coreReposGrid").innerHTML = renderRows("Core");
+    if ($("disciplineReposGrid")) $("disciplineReposGrid").innerHTML = renderRows("Discipline");
   }
 
   /* -------------------- 2. Section Detail View -------------------- */
@@ -625,23 +685,29 @@
     const pct = units.length ? Math.round((done / units.length) * 100) : 0;
 
     if ($("repoHero")) {
-      $("repoHero").style.borderLeftColor = sec.color;
+      $("repoHero").style.borderLeftColor = "";
       $("repoHero").innerHTML = `
         <div class="section-banner-top">
           <div>
-            <span class="eyebrow">${esc(sec.group)} Section · ${esc(sec.examFormat)}</span>
-            <h1>${esc(sec.code)}: ${esc(sec.name)}</h1>
-            <p class="muted-text" style="margin: 0.45rem 0 0; max-width: 72ch;">${esc(sec.description)}</p>
-          </div>
-          <div style="min-width: 170px; text-align: right;">
-            <span class="kpi-label">Section Progress</span>
-            <div class="kpi-value">${done} / ${units.length} (${pct}%)</div>
-            <div class="progress-track" style="margin-top: 0.45rem;">
-              <div class="progress-fill" style="width: ${pct}%"></div>
+            <div class="section-banner-title-wrap">
+              ${getSectionIconSvg(sec.id, 22)}
+              <span class="repo-code-pill">${esc(sec.code)}</span>
             </div>
+            <h1 style="margin-top: 0.45rem;">${esc(sec.name)}</h1>
+            <p class="muted-text" style="margin: 0.45rem 0 0; max-width: 68ch;">${esc(sec.description)}</p>
+          </div>
+          <div style="min-width: 230px;">
+            <div class="section-banner-meta">
+              <span><strong>${done}</strong> of ${units.length} mastered (${pct}%)</span>
+              <span aria-hidden="true">&middot;</span>
+              <span>${esc(sec.examFormat)}</span>
+            </div>
+            <div class="hairline-progress">
+              <div class="hairline-progress-fill" style="width: ${pct}%;"></div>
+            </div>
+            <div class="muted-text" style="font-size: 0.78rem; margin-top: 0.4rem;">Blueprint: ${esc(sec.weightNote)}</div>
           </div>
         </div>
-        <div class="muted-text" style="font-size: 0.8rem;">Blueprint Weighting: ${esc(sec.weightNote)}</div>
       `;
     }
 
@@ -677,7 +743,7 @@
             <div class="unit-row-meta">
               <span class="std-pill">${esc(u.standard || u.sectionCode)}</span>
               <span class="level-pill ${levelBadgeClass(u.level)}">${esc(displayLevelLabel(u.level))}</span>
-              ${isPinned ? `<span class="std-pill" style="color: var(--gold);">Flagged</span>` : ""}
+              ${isPinned ? `<span class="std-pill" style="color: var(--accent);">Flagged</span>` : ""}
             </div>
             <h3>${titleHtml}</h3>
             <p>${summaryHtml}</p>
@@ -769,6 +835,140 @@
     grid.innerHTML = list.map((u) => buildUnitRowHtml(u, q)).join("");
   }
 
+  /* -------------------- 3b. My Progress View -------------------- */
+  function renderProgressView() {
+    showOnlySection("progressSection");
+    setBreadcrumbs([
+      { label: "CPA Overview", action: "overview" },
+      { label: "My Study Progress" }
+    ]);
+
+    const allUnits = getAllUnits();
+    const sections = getSections();
+    const doneUnits = allUnits.filter((u) => state.completed[u.id]);
+    const passedChecks = allUnits.filter((u) => state.quickChecks?.[u.id]).length;
+    const notedUnits = allUnits.filter((u) => (state.notes?.[u.id] || "").trim().length > 0);
+    const totalPct = allUnits.length ? Math.round((doneUnits.length / allUnits.length) * 100) : 0;
+    const examCount = (state.examHistory || []).length;
+    const bestExam = examCount > 0
+      ? Math.max(...state.examHistory.map((h) => h.scaledScore || 0))
+      : null;
+
+    const stripEl = $("progressSummaryStrip");
+    if (stripEl) {
+      stripEl.innerHTML = `
+        <div class="progress-summary-cell">
+          <span class="progress-summary-label">Blueprint Mastery</span>
+          <span class="progress-summary-val tabular-meta">${doneUnits.length} / ${allUnits.length}</span>
+          <span class="progress-summary-sub">${totalPct}% complete across 6 sections</span>
+        </div>
+        <div class="progress-summary-cell">
+          <span class="progress-summary-label">Practice Checks</span>
+          <span class="progress-summary-val tabular-meta">${passedChecks} / ${allUnits.length}</span>
+          <span class="progress-summary-sub">Unit MCQs verified correct</span>
+        </div>
+        <div class="progress-summary-cell">
+          <span class="progress-summary-label">Workpaper Notes</span>
+          <span class="progress-summary-val tabular-meta">${notedUnits.length}</span>
+          <span class="progress-summary-sub">Topics with saved scratch notes</span>
+        </div>
+        <div class="progress-summary-cell">
+          <span class="progress-summary-label">Mock Exams</span>
+          <span class="progress-summary-val tabular-meta">${examCount}</span>
+          <span class="progress-summary-sub">${bestExam !== null ? `High score: ${bestExam} (Pass 75)` : "75 passing benchmark"}</span>
+        </div>
+      `;
+    }
+
+    const secListEl = $("progressSectionList");
+    if (secListEl) {
+      secListEl.innerHTML = sections
+        .map((sec) => {
+          const units = getMergedUnitsForSection(sec);
+          const done = units.filter((u) => state.completed[u.id]).length;
+          const qcDone = units.filter((u) => state.quickChecks?.[u.id]).length;
+          const notesDone = units.filter((u) => (state.notes?.[u.id] || "").trim().length > 0).length;
+          const pct = units.length ? Math.round((done / units.length) * 100) : 0;
+          return `
+            <button class="progress-disc-row" type="button" data-open-section="${esc(sec.id)}">
+              ${getSectionIconSvg(sec.id, 17)}
+              <div class="progress-disc-main">
+                <div class="progress-disc-name">${esc(sec.code)} &mdash; ${esc(sec.name)}</div>
+                <div class="progress-disc-stats">${done}/${units.length} mastered &middot; ${qcDone} checks &middot; ${notesDone} notes</div>
+                <div class="hairline-progress" style="max-width: none; margin-top: 0.4rem;">
+                  <div class="hairline-progress-fill" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+              <span class="nav-meta">${pct}%</span>
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    document.querySelectorAll("[data-progress-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.progressTab === ui.progressTab);
+    });
+
+    const logEl = $("progressLogList");
+    if (logEl) {
+      const entries = [];
+      if (ui.progressTab === "all" || ui.progressTab === "exams") {
+        (state.examHistory || []).forEach((h) => {
+          entries.push({
+            kind: "exam",
+            badge: "MOCK",
+            title: `${h.scopeLabel} (${h.mode})`,
+            meta: `${new Date(h.date).toLocaleDateString()} · Scaled Score ${h.scaledScore} (${h.mcqPct}% MCQ${h.tbsPct !== null ? ` · ${h.tbsPct}% TBS` : ""})`,
+            actionAttr: `data-go-exam="1"`
+          });
+        });
+      }
+      if (ui.progressTab === "all" || ui.progressTab === "units") {
+        doneUnits.forEach((u) => {
+          entries.push({
+            kind: "unit",
+            badge: u.code || u.sectionCode,
+            title: u.title,
+            meta: `${u.sectionCode} · Mastered Blueprint Unit`,
+            actionAttr: `data-open-unit="${esc(u.id)}"`
+          });
+        });
+      }
+      if (ui.progressTab === "all" || ui.progressTab === "notes") {
+        notedUnits.forEach((u) => {
+          const snippet = state.notes[u.id].trim().slice(0, 72);
+          entries.push({
+            kind: "note",
+            badge: "NOTE",
+            title: `${u.code || u.sectionCode} · ${u.title}`,
+            meta: snippet + (state.notes[u.id].trim().length > 72 ? "..." : ""),
+            actionAttr: `data-open-unit="${esc(u.id)}"`
+          });
+        });
+      }
+
+      if (!entries.length) {
+        logEl.innerHTML = `<div class="empty-state">No recorded activity in this filter yet. Mark topics mastered, answer Quick Checks, save notes, or finish a mock exam.</div>`;
+      } else {
+        logEl.innerHTML = entries
+          .map(
+            (e) => `
+          <button class="progress-disc-row" type="button" ${e.actionAttr}>
+            <span class="std-pill">${esc(e.badge)}</span>
+            <div class="progress-disc-main">
+              <div class="progress-disc-name">${esc(e.title)}</div>
+              <div class="progress-disc-stats">${esc(e.meta)}</div>
+            </div>
+            <span class="muted-text" aria-hidden="true">&rsaquo;</span>
+          </button>
+        `
+          )
+          .join("");
+      }
+    }
+  }
+
   /* -------------------- 4. Unit Study Reader -------------------- */
   function renderUnitReader(unitId) {
     const found = findUnitById(unitId);
@@ -776,6 +976,11 @@
     const { unit, section } = found;
     ui.unitId = unit.id;
     ui.sectionId = section.id;
+
+    if (state.lastUnitId !== unit.id) {
+      state.lastUnitId = unit.id;
+      saveState();
+    }
 
     showOnlySection("unitReaderSection");
     setBreadcrumbs([
@@ -786,13 +991,48 @@
 
     const sectionUnits = getMergedUnitsForSection(section);
     const idx = sectionUnits.findIndex((u) => u.id === unit.id);
+    const prevUnit = idx > 0 ? sectionUnits[idx - 1] : null;
+    const nextUnit = idx >= 0 && idx < sectionUnits.length - 1 ? sectionUnits[idx + 1] : null;
+
     if ($("unitPrevBtn")) {
-      $("unitPrevBtn").disabled = idx <= 0;
-      $("unitPrevBtn").dataset.targetUnit = idx > 0 ? sectionUnits[idx - 1].id : "";
+      $("unitPrevBtn").disabled = !prevUnit;
+      $("unitPrevBtn").dataset.targetUnit = prevUnit ? prevUnit.id : "";
     }
     if ($("unitNextBtn")) {
-      $("unitNextBtn").disabled = idx < 0 || idx >= sectionUnits.length - 1;
-      $("unitNextBtn").dataset.targetUnit = idx < sectionUnits.length - 1 ? sectionUnits[idx + 1].id : "";
+      $("unitNextBtn").disabled = !nextUnit;
+      $("unitNextBtn").dataset.targetUnit = nextUnit ? nextUnit.id : "";
+    }
+    if ($("unitPrevBtnBottom")) {
+      $("unitPrevBtnBottom").disabled = !prevUnit;
+      $("unitPrevBtnBottom").dataset.targetUnit = prevUnit ? prevUnit.id : "";
+    }
+    if ($("unitPrevLabelBottom")) {
+      $("unitPrevLabelBottom").textContent = prevUnit ? `${prevUnit.code || ""} ${prevUnit.title}` : "Start of section";
+    }
+    if ($("unitNextBtnBottom")) {
+      $("unitNextBtnBottom").disabled = !nextUnit;
+      $("unitNextBtnBottom").dataset.targetUnit = nextUnit ? nextUnit.id : "";
+    }
+    if ($("unitNextLabelBottom")) {
+      $("unitNextLabelBottom").textContent = nextUnit ? `${nextUnit.code || ""} ${nextUnit.title}` : "End of section";
+    }
+
+    const doneInSec = sectionUnits.filter((u) => state.completed[u.id]).length;
+    if ($("readerSectionProgress")) {
+      $("readerSectionProgress").textContent = `${doneInSec}/${sectionUnits.length}`;
+    }
+    if ($("readerSectionOutline")) {
+      $("readerSectionOutline").innerHTML = sectionUnits
+        .map(
+          (u, i) => `
+          <button class="outline-item ${u.id === unit.id ? "active" : ""}" type="button" data-open-unit="${esc(u.id)}">
+            <span class="outline-num">${String(i + 1).padStart(2, "0")}</span>
+            <span class="outline-name">${esc(u.title)}</span>
+            ${state.completed[u.id] ? `<span class="outline-done">&#10003;</span>` : ""}
+          </button>
+        `
+        )
+        .join("");
     }
 
     const isPinned = Boolean(state.pinned[unit.id]);
@@ -808,7 +1048,7 @@
 
     if ($("unitMetaBadges")) {
       $("unitMetaBadges").innerHTML = `
-        <span class="repo-code-badge">${esc(section.code)}</span>
+        <span class="repo-code-pill">${esc(section.code)}</span>
         <span class="std-pill">${esc(unit.code || "")}</span>
         <span class="std-pill">${esc(unit.standard || "Authoritative Blueprint")}</span>
         <span class="level-pill ${levelBadgeClass(unit.level)}">${esc(displayLevelLabel(unit.level))}</span>
@@ -839,7 +1079,10 @@
           .map(
             (f, i) => `
           <div class="equation-card">
-            <div class="equation-title">${esc(f.title)}</div>
+            <div class="equation-head">
+              <div class="equation-title">${esc(f.title)}</div>
+              <button class="copy-latex-btn" type="button" data-copy-latex="${esc(f.latex)}">Copy LaTeX</button>
+            </div>
             <div class="equation-math" id="eqMath-${i}"></div>
             ${f.note ? `<div class="equation-note">${esc(f.note)}</div>` : ""}
           </div>
@@ -1094,8 +1337,11 @@
   function startExamSession() {
     const bank = getExamBank();
     const scope = ui.examScope || "FAR";
-    const includeTbs = Boolean($("examIncludeTbs")?.checked);
-    const mode = $("examModeSelect")?.value || "timed";
+    const formatSel = $("examIncludeTbs")?.value || "both";
+    const includeMcq = formatSel !== "tbs";
+    const includeTbs = formatSel !== "mcq";
+    const rawMode = $("examModeSelect")?.value || "exam";
+    const mode = rawMode === "study" || rawMode === "untimed" ? "untimed" : "timed";
 
     const matchSection = (sec) => {
       if (scope === "ALL") return true;
@@ -1103,9 +1349,9 @@
       return sec === scope;
     };
 
-    const mcqs = bank.mcqs
-      .filter((m) => matchSection(m.section))
-      .map((m) => ({ type: "mcq", item: m }));
+    const mcqs = includeMcq
+      ? bank.mcqs.filter((m) => matchSection(m.section)).map((m) => ({ type: "mcq", item: m }))
+      : [];
 
     const tbs = includeTbs
       ? bank.tbs.filter((t) => matchSection(t.section)).map((t) => ({ type: "tbs", item: t }))
@@ -1248,7 +1494,7 @@
 
       pane.innerHTML = `
         <div class="reader-meta">
-          <span class="repo-code-badge">${esc(m.section)}</span>
+          <span class="repo-code-pill">${esc(m.section)}</span>
           <span class="std-pill">${esc(m.blueprint)}</span>
           <span class="std-pill">${esc(m.citation)}</span>
         </div>
@@ -1368,7 +1614,7 @@
 
       pane.innerHTML = `
         <div class="reader-meta">
-          <span class="repo-code-badge">${esc(t.section)}</span>
+          <span class="repo-code-pill">${esc(t.section)}</span>
           <span class="std-pill">Task-Based Simulation</span>
           <span class="std-pill">${esc(t.blueprint)}</span>
         </div>
@@ -1518,7 +1764,7 @@
             return `
             <article class="review-item">
               <div class="reader-meta">
-                <span class="repo-code-badge">${esc(m.section)}</span>
+                <span class="repo-code-pill">${esc(m.section)}</span>
                 <span class="std-pill" style="color: ${r.correct ? "var(--success)" : "var(--danger)"};">${r.correct ? "Correct" : "Missed"}</span>
                 <span class="std-pill">${esc(m.citation)}</span>
               </div>
@@ -1539,7 +1785,7 @@
             return `
             <article class="review-item">
               <div class="reader-meta">
-                <span class="repo-code-badge">${esc(t.section)}</span>
+                <span class="repo-code-pill">${esc(t.section)}</span>
                 <span class="std-pill">TBS: ${r.rowHits}/${r.totalRows} Lines Correct</span>
                 <span class="std-pill">${esc(t.blueprint)}</span>
               </div>
@@ -1665,6 +1911,8 @@
       ui.examLastResult = null;
       navigate("exam");
     });
+    $("navProgressBtn")?.addEventListener("click", () => navigate("progress"));
+    $("openSyncFromProgressBtn")?.addEventListener("click", () => openModal("dataModalBackdrop"));
     $("navAllUnitsBtn")?.addEventListener("click", () => navigate("index", { resetFilters: true }));
     $("navPinnedBtn")?.addEventListener("click", () => navigate("pinned", { resetFilters: true }));
 
@@ -1674,10 +1922,6 @@
     $("addUnitInRepoBtn")?.addEventListener("click", openAddUnitModal);
     $("openDataModalBtn")?.addEventListener("click", () => openModal("dataModalBackdrop"));
 
-    $("heroLaunchSimCard")?.addEventListener("click", () => {
-      ui.examLastResult = null;
-      navigate("exam");
-    });
     $("launchSectionSimBtn")?.addEventListener("click", () => {
       const sec = getSectionById(ui.sectionId);
       if (sec) ui.examScope = sec.code;
@@ -1748,6 +1992,14 @@
     });
     $("unitNextBtn")?.addEventListener("click", () => {
       const target = $("unitNextBtn")?.dataset.targetUnit;
+      if (target) navigate("reader", { unitId: target });
+    });
+    $("unitPrevBtnBottom")?.addEventListener("click", () => {
+      const target = $("unitPrevBtnBottom")?.dataset.targetUnit;
+      if (target) navigate("reader", { unitId: target });
+    });
+    $("unitNextBtnBottom")?.addEventListener("click", () => {
+      const target = $("unitNextBtnBottom")?.dataset.targetUnit;
       if (target) navigate("reader", { unitId: target });
     });
     $("unitPinBtn")?.addEventListener("click", () => {
@@ -1853,6 +2105,34 @@
       const openUnit = e.target.closest("[data-open-unit]");
       if (openUnit) return navigate("reader", { unitId: openUnit.dataset.openUnit });
 
+      if (e.target.closest("#hubLaunchExamBtn") || e.target.closest("[data-go-exam]")) {
+        ui.examLastResult = null;
+        return navigate("exam");
+      }
+
+      const progressTabBtn = e.target.closest("[data-progress-tab]");
+      if (progressTabBtn) {
+        ui.progressTab = progressTabBtn.dataset.progressTab;
+        renderProgressView();
+        return;
+      }
+
+      const copyLatexBtn = e.target.closest("[data-copy-latex]");
+      if (copyLatexBtn) {
+        const latex = copyLatexBtn.dataset.copyLatex;
+        if (navigator.clipboard && latex) {
+          navigator.clipboard.writeText(latex).then(
+            () => {
+              const orig = copyLatexBtn.textContent;
+              copyLatexBtn.textContent = "Copied";
+              setTimeout(() => { copyLatexBtn.textContent = orig; }, 1400);
+            },
+            () => toast("Unable to copy LaTeX.")
+          );
+        }
+        return;
+      }
+
       const crumb = e.target.closest("[data-crumb-action]");
       if (crumb) {
         const act = crumb.dataset.crumbAction;
@@ -1913,6 +2193,11 @@
         const cur = ui.quickCheckState[ui.unitId];
         if (cur && cur.selected !== null) {
           cur.checked = true;
+          const mcq = getExamBank().mcqs.find((m) => m.unitId === ui.unitId);
+          if (mcq && cur.selected === mcq.answerIndex) {
+            state.quickChecks[ui.unitId] = true;
+            saveState();
+          }
           renderUnitQuickCheck(ui.unitId);
         }
         return;

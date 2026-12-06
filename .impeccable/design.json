@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T08:00:00Z",
+  "title": "Design System: CPA Nexus",
+  "extensions": {
+    "colorMeta": {
+      "paper-ground": {
+        "role": "neutral",
+        "displayName": "Neutral Accounting Paper",
+        "canonical": "#f8f9fb",
+        "tonalRamp": ["#0f172a", "#334155", "#4f5968", "#64748b", "#94a3b8", "#cbd5e1", "#eff1f5", "#f8f9fb"]
+      },
+      "institutional-navy": {
+        "role": "primary",
+        "displayName": "Institutional Navy",
+        "canonical": "#12345d",
+        "tonalRamp": ["#07182d", "#0b2444", "#12345d", "#1d4ed8", "#2563eb", "#7aa7e0", "#bfdbfe", "#edf2f8"]
+      },
+      "mastery-green": {
+        "role": "semantic",
+        "displayName": "Mastery Green",
+        "canonical": "#0d7a43",
+        "tonalRamp": ["#053d21", "#095c32", "#0d7a43", "#15803d", "#22c55e", "#4ade80", "#bbf7d0", "#eaf6ef"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline Serif", "purpose": "Institutional Georgia titles for Overview, Section Banners, and Topic Reader." },
+      "title": { "displayName": "Title", "purpose": "Quadrant headers, progress panels, and Workpaper blocks." },
+      "body": { "displayName": "Body", "purpose": "Authoritative GAAP/GAAS/IRC commentary and 68ch reader prose." },
+      "label": { "displayName": "Mono Code", "purpose": "Section codes (FAR, AUD, REG, BAR, ISC, TCP), citations, and LaTeX actions." }
+    },
+    "shadows": [
+      { "name": "shadow-sm", "value": "0 1px 2px rgba(15, 23, 42, 0.04)", "purpose": "Active segmented control separation." },
+      { "name": "shadow-lg", "value": "0 20px 48px rgba(15, 23, 42, 0.16)", "purpose": "Modal dialog backdrop elevation." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "0.14s ease", "purpose": "Hover and active focus feedback across rows and buttons." },
+      { "name": "ease-sheet", "value": "0.22s cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Mobile bottom-sheet presentation." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "980px" },
+      { "name": "mobile", "value": "820px" },
+      { "name": "sheet", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary CTA button in Institutional Navy for resuming study or launching a mock exam.",
+      "html": "<button class=\"ds-btn-primary\">Resume Topic &rarr;</button>",
+      "css": ".ds-btn-primary { background: var(--accent-btn, #12345d); color: #ffffff; border: 1px solid transparent; border-radius: 8px; padding: 8px 15px; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: background 0.14s ease; } .ds-btn-primary:hover { background: var(--accent-hover, #0b2444); }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Topbar authoritative search bar with Ctrl K shortcut hint.",
+      "html": "<input class=\"ds-input-search\" type=\"search\" placeholder=\"Search ASC, IRC, AU-C, ratios...\" />",
+      "css": ".ds-input-search { width: 100%; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border, rgba(15,23,42,0.09)); background: var(--bg-card, #ffffff); color: var(--text, #0f172a); font-size: 0.87rem; }"
+    },
+    {
+      "name": "CPA Rule Alert",
+      "kind": "card",
+      "refersTo": "card-sheet",
+      "description": "Full-border exam rule alert inside the topic reader (no left accent stripe).",
+      "html": "<aside class=\"ds-rule-alert\"><div class=\"ds-rule-head\">CPA Rule &amp; Exam Alert</div><p>Finance leases capitalize the ROU asset and recognize both interest and amortization expense.</p></aside>",
+      "css": ".ds-rule-alert { padding: 16px 20px; border-radius: 12px; background: var(--accent-soft, #edf2f8); border: 1px solid rgba(18, 52, 93, 0.22); } .ds-rule-head { font-size: 0.82rem; font-weight: 650; color: var(--accent, #12345d); margin-bottom: 6px; }"
+    },
+    {
+      "name": "Copy LaTeX Button",
+      "kind": "chip",
+      "refersTo": "button-subtle",
+      "description": "Compact monospace button for copying accounting formula LaTeX.",
+      "html": "<button class=\"ds-copy-latex\">Copy LaTeX</button>",
+      "css": ".ds-copy-latex { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border, rgba(15,23,42,0.09)); background: var(--bg-subtle, #eff1f5); color: var(--text-muted, #4f5968); font-family: monospace; font-size: 0.74rem; cursor: pointer; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Institutional CPA Research Desk",
+    "overview": "CPA Nexus presents GAAP, GAAS, Internal Revenue Code, and financial analysis topics with the calm typography and precision of an institutional accounting reference desk, completely free of noisy dashboard filler.",
+    "keyCharacteristics": [
+      "Cool paper surfaces (#f8f9fb light / #0b0e14 dark) paired with Georgia serif titles and institutional navy (#12345d) controls.",
+      "Locked 256px left navigation rail, 2-column Core/Discipline overview matrix, and 16px monochrome field icons.",
+      "Dedicated My Progress tracker and Prometric-aligned MCQ + Task-Based Simulation engine preserved intact."
+    ],
+    "rules": [
+      { "name": "Institutional Navy Restraint", "body": "Reserve navy strictly for interactive controls, section codes, and active routes.", "section": "colors" },
+      { "name": "No Side-Tab Borders", "body": "Every card and callout uses a full 4-sided 1px hairline border.", "section": "layout" },
+      { "name": "Single-Focus Overview", "body": "The first viewport contains only the editorial header, one continue/exam strip, and the 2-column Core & Discipline section list.", "section": "layout" }
+    ]
+  }
+}

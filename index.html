@@ -3,65 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" id="metaThemeColor" content="#0a1628" />
+  <meta name="theme-color" id="metaThemeColor" content="#f8f9fb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="CPA Nexus" />
-  <title>CPA Nexus — Uniform CPA Examination Study &amp; Simulation Platform</title>
-  <meta name="description" content="Exhaustive CPA Evolution study repository and realistic CPA practice exam simulator covering FAR, AUD, REG, BAR, ISC, and TCP with direct video lectures, authoritative citations, MCQs, and Task-Based Simulations." />
+  <title>CPA Nexus — Institutional CPA Research &amp; Exam Platform</title>
+  <meta name="description" content="Authoritative CPA Evolution study repository and Prometric-style practice exam simulator covering FAR, AUD, REG, BAR, ISC, and TCP with direct video lectures, standards citations, MCQs, and Task-Based Simulations." />
   <meta name="keywords" content="CPA exam study guide, FAR, AUD, REG, BAR, ISC, TCP, CPA practice exam, task based simulations, ASC 606, ASC 842, IRC, AICPA blueprints" />
-  <meta property="og:title" content="CPA Nexus — CPA Exam Repository & Simulator" />
+  <meta property="og:title" content="CPA Nexus — Institutional CPA Research & Exam Platform" />
   <meta property="og:description" content="All 6 CPA Evolution sections, 60 units, verified direct video lectures, and interactive MCQ + TBS mock exams." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="assets/cpa-icon.svg" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="vendor/katex/katex.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261205d" />
+  <link rel="stylesheet" href="styles.css?v=20261206a" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Institutional Navy Left Rail -->
+    <!-- Locked Left Institutional Rail -->
     <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
       <div class="sidebar-header">
-        <button class="brand" id="brandHomeBtn" title="Executive Overview">
-          <img src="assets/cpa-icon.svg" alt="" class="brand-logo" width="32" height="32" />
-          <div class="brand-text">
-            <span class="brand-title">CPA NEXUS</span>
-            <span class="brand-sub">AICPA Evolution Prep</span>
-          </div>
+        <button class="brand" id="brandHomeBtn" type="button" title="Executive Overview">
+          <img src="assets/cpa-icon.svg" alt="" class="brand-logo" width="28" height="28" />
+          <span class="brand-title">CPA Nexus</span>
         </button>
-        <button class="icon-btn-dark mobile-only" id="closeSidebarBtn" aria-label="Close navigation">&times;</button>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" type="button" aria-label="Close navigation">&times;</button>
       </div>
 
       <div class="sidebar-scroll">
-        <div class="nav-section">
-          <button class="nav-item active" id="navOverviewBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span>Blueprint Hub</span>
-            <span class="nav-meta">6</span>
+        <nav class="nav-section" aria-label="Primary views">
+          <button class="nav-item active" id="navOverviewBtn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span class="nav-label">Overview</span>
           </button>
-          <button class="nav-item" id="navExamHubBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            <span>CPA Exam Simulator</span>
-            <span class="nav-meta nav-gold">MOCK</span>
+          <button class="nav-item" id="navExamHubBtn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+            <span class="nav-label">Exam Simulator</span>
+            <span class="nav-meta">MOCK</span>
           </button>
-          <button class="nav-item" id="navAllUnitsBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-            <span>Topic Index</span>
+          <button class="nav-item" id="navProgressBtn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span class="nav-label">My Progress</span>
+            <span class="nav-meta" id="navProgressMeta">0%</span>
+          </button>
+          <button class="nav-item" id="navAllUnitsBtn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span class="nav-label">Topic Index</span>
             <span class="nav-meta" id="navTotalUnits">60</span>
           </button>
-          <button class="nav-item" id="navPinnedBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            <span>Flagged Units</span>
-            <span class="nav-meta" id="pinnedCountBadge">0</span>
+          <button class="nav-item" id="navPinnedBtn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span class="nav-label">Flagged</span>
+            <span class="nav-meta hidden" id="pinnedCountBadge">0</span>
           </button>
+        </nav>
+
+        <div class="sidebar-domains">
+          <div class="sidebar-domain-group">
+            <div class="sidebar-domain-label">Core Sections</div>
+            <nav class="nav-section" id="sidebarCoreList" aria-label="CPA Core Sections"></nav>
+          </div>
+          <div class="sidebar-domain-group">
+            <div class="sidebar-domain-label">Discipline Sections</div>
+            <nav class="nav-section" id="sidebarDisciplineList" aria-label="CPA Discipline Sections"></nav>
+          </div>
         </div>
-
-        <div class="nav-group-label">Core Sections (Required)</div>
-        <nav class="nav-section" id="sidebarCoreList" aria-label="CPA Core Sections"></nav>
-
-        <div class="nav-group-label">Discipline Sections (Choose 1)</div>
-        <nav class="nav-section" id="sidebarDisciplineList" aria-label="CPA Discipline Sections"></nav>
       </div>
 
       <div class="sidebar-footer">
@@ -69,12 +75,13 @@
           <span class="save-dot" aria-hidden="true"></span>
           <span id="deviceSaveText">Auto-saved on device</span>
         </div>
-        <button class="btn btn-gold btn-full" id="openAddUnitBtn">
-          <span>+ Custom Topic</span>
+        <button class="btn btn-subtle btn-sm btn-full" id="openAddUnitBtn" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Custom Topic</span>
         </button>
         <div class="sidebar-footer-row">
-          <button class="btn btn-navy-subtle" id="openDataModalBtn">Sync &amp; Save</button>
-          <button class="btn btn-navy-subtle" id="themeToggleBtn">
+          <button class="btn btn-subtle btn-sm" id="openDataModalBtn" type="button">Sync &amp; Save</button>
+          <button class="btn btn-subtle btn-sm" id="themeToggleBtn" type="button">
             <span id="themeLabel">Dark</span>
           </button>
         </div>
@@ -86,91 +93,68 @@
     <!-- Main Column -->
     <div class="main-column">
       <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open navigation">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-          </button>
-          <nav class="breadcrumbs" id="breadcrumbs" aria-label="Breadcrumb"></nav>
-          <button class="icon-btn mobile-only topbar-mobile-action" id="mobileThemeBtn" aria-label="Toggle appearance">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          </button>
-        </div>
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <button class="icon-btn mobile-only" id="openSidebarBtn" type="button" aria-label="Open navigation">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+            <nav class="breadcrumbs" id="breadcrumbs" aria-label="Breadcrumb"></nav>
+            <button class="icon-btn mobile-only topbar-mobile-action" id="mobileThemeBtn" type="button" aria-label="Toggle appearance">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            </button>
+          </div>
 
-        <div class="search-wrap" role="search">
-          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-          </svg>
-          <input
-            type="search"
-            id="globalSearchInput"
-            class="search-input"
-            placeholder="Query ASC, IRC, AU-C, ratios, leases, basis, or SOC 2..."
-            autocomplete="off"
-            aria-label="Search CPA repository"
-          />
-          <kbd class="search-kbd" id="searchKbdHint">Ctrl K</kbd>
-          <button class="search-clear hidden" id="searchClearBtn" aria-label="Clear search">&times;</button>
+          <div class="search-wrap" role="search">
+            <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="search-input"
+              placeholder="Search ASC, IRC, AU-C, ratios..."
+              autocomplete="off"
+              aria-label="Search CPA repository"
+            />
+            <kbd class="search-kbd" id="searchKbdHint">Ctrl K</kbd>
+            <button class="search-clear hidden" id="searchClearBtn" type="button" aria-label="Clear search">&times;</button>
+          </div>
         </div>
       </header>
 
       <main class="stage">
-        <!-- 1. Overview Hub -->
+        <!-- 1. Quiet Executive Overview -->
         <section id="hubSection">
-          <div class="exec-header">
-            <div class="exec-copy">
-              <div class="eyebrow">Uniform CPA Examination &middot; 2024–2026+ Blueprints</div>
-              <h1>CPA Study &amp; Simulation Platform</h1>
-              <p>Authoritative GAAP, GAAS, Internal Revenue Code, financial analysis, and IT governance modules paired with direct video lectures and graded Task-Based Simulations.</p>
+          <header class="hub-header">
+            <h1>CPA Research &amp; Exam Reference</h1>
+            <p class="hub-lead">
+              Authoritative GAAP, GAAS, Internal Revenue Code, financial analysis, and IT governance modules paired with Prometric-style Task-Based Simulations.
+            </p>
+            <div class="hub-meta-line">
+              <span id="statUnits">0 of 60 topics mastered</span>
+              <span id="statResources">60 MCQs · 12 TBSs</span>
+              <span id="statAvgScore">Mock Exam Ready</span>
             </div>
-            <div class="kpi-strip">
-              <div class="kpi-card">
-                <span class="kpi-label">Units Mastered</span>
-                <span class="kpi-value" id="statUnits">0 / 60</span>
-                <div class="progress-track"><div class="progress-fill" id="heroProgressFill" style="width: 0%"></div></div>
-              </div>
-              <div class="kpi-card">
-                <span class="kpi-label">Practice Bank</span>
-                <span class="kpi-value" id="statBank">72</span>
-                <span class="kpi-sub" id="statResources">MCQs &amp; Simulations</span>
-              </div>
-              <div class="kpi-card kpi-card-action" id="heroLaunchSimCard" role="button" tabindex="0">
-                <span class="kpi-label">Exam Readiness</span>
-                <span class="kpi-value" id="statAvgScore">—</span>
-                <span class="kpi-link">Launch Mock Exam &rarr;</span>
-              </div>
-            </div>
-          </div>
+          </header>
 
-          <div class="quick-strip" aria-label="Key CPA queries">
-            <span class="eyebrow-inline">Quick Lookup</span>
-            <div class="quick-pills">
-              <button class="pill-link" data-query="ASC 606">ASC 606 Revenue</button>
-              <button class="pill-link" data-query="ASC 842">ASC 842 Leases</button>
-              <button class="pill-link" data-query="CECL">CECL Credit Losses</button>
-              <button class="pill-link" data-query="Audit Risk">Audit Risk Model</button>
-              <button class="pill-link" data-query="SSARS">SSARS Compilation/Review</button>
-              <button class="pill-link" data-query="199A">QBI §199A</button>
-              <button class="pill-link" data-query="351">§351 &amp; §721 Basis</button>
-              <button class="pill-link" data-query="WACC">WACC &amp; DuPont</button>
-              <button class="pill-link" data-query="SOC 2">SOC 1 / SOC 2</button>
-              <button class="pill-link" data-query="1031">§1031 Exchanges</button>
-            </div>
-          </div>
+          <div id="resumeStrip" class="resume-strip"></div>
 
-          <div class="ledger-group">
-            <div class="section-bar">
-              <h2>Core Sections</h2>
-              <span class="muted-text">Mandatory for every CPA candidate (FAR, AUD, REG).</span>
-            </div>
-            <div id="coreReposGrid" class="repos-grid"></div>
-          </div>
+          <div class="domain-matrix">
+            <section class="domain-quadrant" aria-labelledby="hubCoreTitle">
+              <div class="domain-quadrant-head">
+                <h2 id="hubCoreTitle">Core Sections</h2>
+                <span class="domain-quadrant-sub">Required (FAR, AUD, REG)</span>
+              </div>
+              <div id="coreReposGrid" class="domain-quadrant-list"></div>
+            </section>
 
-          <div class="ledger-group" style="margin-top: 2rem;">
-            <div class="section-bar">
-              <h2>Discipline Sections</h2>
-              <span class="muted-text">Select one specialization for licensure; all three covered exhaustively (BAR, ISC, TCP).</span>
-            </div>
-            <div id="disciplineReposGrid" class="repos-grid"></div>
+            <section class="domain-quadrant" aria-labelledby="hubDiscTitle">
+              <div class="domain-quadrant-head">
+                <h2 id="hubDiscTitle">Discipline Sections</h2>
+                <span class="domain-quadrant-sub">Select one specialization</span>
+              </div>
+              <div id="disciplineReposGrid" class="domain-quadrant-list"></div>
+            </section>
           </div>
         </section>
 
@@ -180,76 +164,111 @@
 
           <div class="toolbar-row">
             <div class="segmented-control" role="group" aria-label="Difficulty filter">
-              <button class="seg-btn active" data-level="all">All Levels</button>
-              <button class="seg-btn" data-level="Foundation">Remembering / App</button>
-              <button class="seg-btn" data-level="Intermediate">Analysis</button>
-              <button class="seg-btn" data-level="Advanced">Evaluation</button>
+              <button class="seg-btn active" type="button" data-level="all">All Levels</button>
+              <button class="seg-btn" type="button" data-level="Foundation">Remembering / App</button>
+              <button class="seg-btn" type="button" data-level="Intermediate">Analysis</button>
+              <button class="seg-btn" type="button" data-level="Advanced">Evaluation</button>
             </div>
             <div class="toolbar-right">
               <div class="segmented-control" role="group" aria-label="Status filter">
-                <button class="seg-btn active" data-status="all">All</button>
-                <button class="seg-btn" data-status="todo">Remaining</button>
-                <button class="seg-btn" data-status="done">Completed</button>
+                <button class="seg-btn active" type="button" data-status="all">All</button>
+                <button class="seg-btn" type="button" data-status="todo">Remaining</button>
+                <button class="seg-btn" type="button" data-status="done">Completed</button>
               </div>
-              <button class="btn btn-primary" id="launchSectionSimBtn">Take Section Exam</button>
-              <button class="btn btn-subtle" id="addUnitInRepoBtn">+ Topic</button>
+              <button class="btn btn-primary btn-sm" id="launchSectionSimBtn" type="button">Take Section Exam</button>
+              <button class="btn btn-subtle btn-sm" id="addUnitInRepoBtn" type="button">+ Topic</button>
             </div>
           </div>
 
           <div id="repoUnitsList" class="ledger-table"></div>
         </section>
 
-        <!-- 3. Search / Index / Flagged Results View -->
+        <!-- 3. Search / Topic Index / Flagged Results View -->
         <section id="queryResultsSection" class="hidden" aria-live="polite">
           <div class="section-bar">
             <div>
               <h1 id="queryResultsTitle" class="page-title">Topic Index</h1>
               <p class="muted-text" id="queryResultsSubtitle"></p>
             </div>
-            <button class="btn btn-subtle" id="resetFiltersBtn">Clear Filters</button>
+            <button class="btn btn-subtle btn-sm" id="resetFiltersBtn" type="button">Reset View</button>
           </div>
 
           <div class="toolbar-row">
             <div class="segmented-control" role="group" aria-label="Difficulty filter">
-              <button class="seg-btn active" data-level="all">All Levels</button>
-              <button class="seg-btn" data-level="Foundation">Remembering / App</button>
-              <button class="seg-btn" data-level="Intermediate">Analysis</button>
-              <button class="seg-btn" data-level="Advanced">Evaluation</button>
+              <button class="seg-btn active" type="button" data-level="all">All Levels</button>
+              <button class="seg-btn" type="button" data-level="Foundation">Remembering / App</button>
+              <button class="seg-btn" type="button" data-level="Intermediate">Analysis</button>
+              <button class="seg-btn" type="button" data-level="Advanced">Evaluation</button>
             </div>
             <div class="segmented-control" role="group" aria-label="Status filter">
-              <button class="seg-btn active" data-status="all">All</button>
-              <button class="seg-btn" data-status="todo">Remaining</button>
-              <button class="seg-btn" data-status="done">Completed</button>
+              <button class="seg-btn active" type="button" data-status="all">All</button>
+              <button class="seg-btn" type="button" data-status="todo">Remaining</button>
+              <button class="seg-btn" type="button" data-status="done">Completed</button>
             </div>
           </div>
 
           <div id="queryResultsGrid" class="ledger-table"></div>
         </section>
 
-        <!-- 4. Unit Study Reader View -->
+        <!-- 4. My Progress View -->
+        <section id="progressSection" class="hidden">
+          <div class="section-bar">
+            <div>
+              <h1 class="page-title">My Study Progress</h1>
+              <p class="muted-text">Mastered units, practice checks, workpaper notes, and mock exam scores saved on this device.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="openSyncFromProgressBtn" type="button">Sync &amp; Save</button>
+          </div>
+
+          <div class="progress-summary-strip" id="progressSummaryStrip"></div>
+
+          <div class="progress-grid">
+            <section class="content-block">
+              <div class="block-head">
+                <h2>Progress by Section</h2>
+              </div>
+              <div class="ledger-table" id="progressSectionList"></div>
+            </section>
+
+            <section class="content-block">
+              <div class="block-head">
+                <h2>Completed Work &amp; Exams</h2>
+                <div class="segmented-control" role="group" aria-label="Filter completed log">
+                  <button class="seg-btn active" type="button" data-progress-tab="all">All</button>
+                  <button class="seg-btn" type="button" data-progress-tab="units">Mastered</button>
+                  <button class="seg-btn" type="button" data-progress-tab="notes">Notes</button>
+                  <button class="seg-btn" type="button" data-progress-tab="exams">Exams</button>
+                </div>
+              </div>
+              <div class="ledger-table" id="progressLogList"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 5. Unit Study Reader View -->
         <section id="unitReaderSection" class="hidden">
           <div class="reader-top-bar">
-            <button class="btn btn-subtle" id="readerBackBtn">&larr; Back</button>
+            <button class="btn btn-subtle btn-sm" id="readerBackBtn" type="button">&larr; Back</button>
             <div class="reader-nav-actions">
-              <button class="btn btn-subtle" id="unitPrevBtn">&larr; Prev</button>
-              <button class="btn btn-subtle" id="unitNextBtn">Next &rarr;</button>
-              <button class="btn btn-subtle" id="unitPinBtn">Flag</button>
-              <button class="btn btn-success" id="unitCompleteBtn">Mark Mastered</button>
+              <button class="btn btn-subtle btn-sm" id="unitPrevBtn" type="button">&larr; Prev</button>
+              <button class="btn btn-subtle btn-sm" id="unitNextBtn" type="button">Next &rarr;</button>
+              <button class="btn btn-subtle btn-sm" id="unitPinBtn" type="button">Flag</button>
+              <button class="btn btn-success btn-sm" id="unitCompleteBtn" type="button">Mark Mastered</button>
             </div>
           </div>
 
           <div class="reader-layout">
             <article class="reader-article">
               <header class="reader-header">
-                <div class="reader-meta" id="unitMetaBadges"></div>
                 <h1 id="unitReaderTitle">Unit Title</h1>
+                <div class="reader-meta" id="unitMetaBadges"></div>
                 <p class="reader-lead" id="unitSummaryText"></p>
               </header>
 
-              <div class="callout-card hidden" id="unitTipCard">
-                <div class="callout-title">CPA Exam Trap &amp; Rule Alert</div>
+              <aside class="callout-card hidden" id="unitTipCard" aria-label="CPA Rule Alert">
+                <div class="callout-title">CPA Rule &amp; Exam Alert</div>
                 <p id="unitTipText"></p>
-              </div>
+              </aside>
 
               <section class="content-block">
                 <div class="block-head">
@@ -260,14 +279,29 @@
 
               <section class="content-block">
                 <div class="block-head">
+                  <h2>Blueprint Representative Concepts</h2>
+                  <span class="muted-text tabular-meta" id="conceptProgressLabel">0 of 0 reviewed</span>
+                </div>
+                <div class="checklist-surface" id="unitConceptsList"></div>
+              </section>
+
+              <section class="content-block" id="unitQuickCheckBlock">
+                <div class="block-head">
+                  <h2>Unit Practice Check</h2>
+                </div>
+                <div id="unitQuickCheckCard" class="quickcheck-card"></div>
+              </section>
+
+              <section class="content-block">
+                <div class="block-head">
                   <h2>Direct Video Lectures &amp; Walkthroughs</h2>
-                  <button class="btn btn-xs btn-subtle" id="quickAddVideoBtn">+ Add Video</button>
+                  <button class="btn btn-xs btn-subtle" id="quickAddVideoBtn" type="button">+ Add Video</button>
                 </div>
                 <div id="unitVideosList" class="media-list"></div>
                 <div id="videoEmbedWrap" class="video-embed-wrap hidden">
                   <div class="block-head">
                     <span class="muted-text">Inline Video Player</span>
-                    <button class="btn btn-xs btn-subtle" id="closeEmbedBtn">Close Player</button>
+                    <button class="btn btn-xs btn-subtle" id="closeEmbedBtn" type="button">Close Player</button>
                   </div>
                   <div class="iframe-aspect">
                     <iframe id="videoEmbedFrame" title="CPA Lecture Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
@@ -277,33 +311,29 @@
 
               <section class="content-block">
                 <div class="block-head">
-                  <h2>Blueprint Representative Concepts</h2>
-                  <span class="muted-text" id="conceptProgressLabel">0 of 0 reviewed</span>
-                </div>
-                <div class="checklist-surface" id="unitConceptsList"></div>
-              </section>
-
-              <section class="content-block" id="unitQuickCheckBlock">
-                <div class="block-head">
-                  <h2>Unit Practice Check (CPA-Style Question)</h2>
-                </div>
-                <div id="unitQuickCheckCard" class="quickcheck-card"></div>
-              </section>
-
-              <section class="content-block">
-                <div class="block-head">
                   <h2>Authoritative Standards &amp; Free Web Guides</h2>
-                  <button class="btn btn-xs btn-subtle" id="quickAddWebBtn">+ Add Link</button>
+                  <button class="btn btn-xs btn-subtle" id="quickAddWebBtn" type="button">+ Add Link</button>
                 </div>
                 <div id="unitWebList" class="media-list"></div>
               </section>
+
+              <nav class="reader-bottom-nav" aria-label="Topic sequence">
+                <button class="reader-step-btn" id="unitPrevBtnBottom" type="button">
+                  <span class="reader-step-dir">&larr; Previous Topic</span>
+                  <span class="reader-step-title" id="unitPrevLabelBottom">—</span>
+                </button>
+                <button class="reader-step-btn reader-step-next" id="unitNextBtnBottom" type="button">
+                  <span class="reader-step-dir">Next Topic &rarr;</span>
+                  <span class="reader-step-title" id="unitNextLabelBottom">—</span>
+                </button>
+              </nav>
             </article>
 
             <aside class="reader-aside">
               <div class="aside-card">
                 <div class="block-head">
                   <h3>Workpaper Notes</h3>
-                  <span class="eyebrow-inline" id="notesSavedStatus">Saved</span>
+                  <span class="muted-text" id="notesSavedStatus">Saved</span>
                 </div>
                 <textarea
                   id="unitNotesTextarea"
@@ -311,6 +341,15 @@
                   placeholder="Record journal entries, tax phaseouts, mnemonics, or simulation scratch calculations..."
                 ></textarea>
               </div>
+
+              <div class="aside-card">
+                <div class="block-head">
+                  <h3>In This Section</h3>
+                  <span class="muted-text tabular-meta" id="readerSectionProgress">0/10</span>
+                </div>
+                <nav class="reader-field-list" id="readerSectionOutline" aria-label="Topics in this section"></nav>
+              </div>
+
               <div class="aside-card">
                 <h3>Blueprint Keywords</h3>
                 <div class="topic-tags" id="unitTagsList"></div>
@@ -319,26 +358,25 @@
           </div>
         </section>
 
-        <!-- 5. Prometric-Style CPA Exam Simulator -->
+        <!-- 6. Prometric-Style CPA Exam Simulator -->
         <section id="examSection" class="hidden">
           <!-- Exam Config / Lobby -->
           <div id="examLobbyView">
             <div class="section-bar">
               <div>
-                <div class="eyebrow">Prometric-Style Testing Environment</div>
                 <h1 class="page-title">CPA Practice Exam Simulator</h1>
-                <p class="muted-text">Test your readiness with realistic MCQs and interactive Task-Based Simulations (Journal Entries, Schedules, and Ratio Tables). Grade immediately with authoritative explanations.</p>
+                <p class="muted-text">Prometric-style testlets with MCQs and interactive Task-Based Simulations (Journal Entries, Schedules, and Ratio Tables).</p>
               </div>
             </div>
 
             <div class="exam-setup-grid">
               <div class="aside-card">
-                <h3>1. Select Exam Scope</h3>
+                <h2>1. Select Exam Scope</h2>
                 <div class="exam-scope-list" id="examScopeSelector"></div>
               </div>
 
               <div class="aside-card">
-                <h3>2. Testing Mode &amp; Options</h3>
+                <h2>2. Testing Mode &amp; Options</h2>
                 <div class="form-stack">
                   <div class="form-row">
                     <label for="examModeSelect">Mode</label>
@@ -355,7 +393,7 @@
                       <option value="tbs">Task-Based Simulations Only</option>
                     </select>
                   </div>
-                  <button class="btn btn-primary btn-full" id="startExamBtn" style="margin-top: 0.4rem;">Start CPA Mock Exam</button>
+                  <button class="btn btn-primary btn-full" id="startExamBtn" type="button" style="margin-top: 0.4rem;">Start CPA Mock Exam</button>
                 </div>
 
                 <div class="exam-history-box" id="examHistoryBox"></div>
@@ -372,10 +410,10 @@
               </div>
               <div class="prometric-tools">
                 <span class="prometric-timer" id="examTimerText">00:45:00</span>
-                <button class="btn btn-xs btn-subtle" id="toggleCalcBtn">Calculator</button>
-                <button class="btn btn-xs btn-subtle" id="flagQuestionBtn">Flag</button>
-                <button class="btn btn-xs btn-danger" id="exitExamBtn">Exit</button>
-                <button class="btn btn-xs btn-primary" id="submitExamBtn">Submit Exam</button>
+                <button class="btn btn-xs btn-subtle" id="toggleCalcBtn" type="button">Calculator</button>
+                <button class="btn btn-xs btn-subtle" id="flagQuestionBtn" type="button">Flag</button>
+                <button class="btn btn-xs btn-danger" id="exitExamBtn" type="button">Exit</button>
+                <button class="btn btn-xs btn-primary" id="submitExamBtn" type="button">Submit Exam</button>
               </div>
             </div>
 
@@ -383,30 +421,30 @@
             <div class="calc-panel hidden" id="calcPanel">
               <div class="block-head">
                 <strong>Calculator</strong>
-                <button class="btn btn-xs btn-subtle" id="closeCalcBtn">&times;</button>
+                <button class="btn btn-xs btn-subtle" id="closeCalcBtn" type="button">&times;</button>
               </div>
               <input type="text" id="calcDisplay" class="calc-display" readonly value="0" />
               <div class="calc-grid" id="calcGrid">
-                <button class="calc-btn" data-calc="C">C</button>
-                <button class="calc-btn" data-calc="BS">&larr;</button>
-                <button class="calc-btn" data-calc="(">(</button>
-                <button class="calc-btn" data-calc=")">)</button>
-                <button class="calc-btn" data-calc="7">7</button>
-                <button class="calc-btn" data-calc="8">8</button>
-                <button class="calc-btn" data-calc="9">9</button>
-                <button class="calc-btn" data-calc="/">/</button>
-                <button class="calc-btn" data-calc="4">4</button>
-                <button class="calc-btn" data-calc="5">5</button>
-                <button class="calc-btn" data-calc="6">6</button>
-                <button class="calc-btn" data-calc="*">&times;</button>
-                <button class="calc-btn" data-calc="1">1</button>
-                <button class="calc-btn" data-calc="2">2</button>
-                <button class="calc-btn" data-calc="3">3</button>
-                <button class="calc-btn" data-calc="-">&minus;</button>
-                <button class="calc-btn" data-calc="0">0</button>
-                <button class="calc-btn" data-calc=".">.</button>
-                <button class="calc-btn calc-eq" data-calc="=">=</button>
-                <button class="calc-btn" data-calc="+">+</button>
+                <button class="calc-btn" type="button" data-calc="C">C</button>
+                <button class="calc-btn" type="button" data-calc="BS">&larr;</button>
+                <button class="calc-btn" type="button" data-calc="(">(</button>
+                <button class="calc-btn" type="button" data-calc=")">)</button>
+                <button class="calc-btn" type="button" data-calc="7">7</button>
+                <button class="calc-btn" type="button" data-calc="8">8</button>
+                <button class="calc-btn" type="button" data-calc="9">9</button>
+                <button class="calc-btn" type="button" data-calc="/">/</button>
+                <button class="calc-btn" type="button" data-calc="4">4</button>
+                <button class="calc-btn" type="button" data-calc="5">5</button>
+                <button class="calc-btn" type="button" data-calc="6">6</button>
+                <button class="calc-btn" type="button" data-calc="*">&times;</button>
+                <button class="calc-btn" type="button" data-calc="1">1</button>
+                <button class="calc-btn" type="button" data-calc="2">2</button>
+                <button class="calc-btn" type="button" data-calc="3">3</button>
+                <button class="calc-btn" type="button" data-calc="-">&minus;</button>
+                <button class="calc-btn" type="button" data-calc="0">0</button>
+                <button class="calc-btn" type="button" data-calc=".">.</button>
+                <button class="calc-btn calc-eq" type="button" data-calc="=">=</button>
+                <button class="calc-btn" type="button" data-calc="+">+</button>
               </div>
             </div>
 
@@ -425,9 +463,9 @@
             </div>
 
             <div class="exam-bottom-nav">
-              <button class="btn btn-subtle" id="examPrevQBtn">&larr; Previous</button>
-              <button class="btn btn-subtle hidden" id="examInstantCheckBtn">Check Answer</button>
-              <button class="btn btn-primary" id="examNextQBtn">Next &rarr;</button>
+              <button class="btn btn-subtle" id="examPrevQBtn" type="button">&larr; Previous</button>
+              <button class="btn btn-subtle hidden" id="examInstantCheckBtn" type="button">Check Answer</button>
+              <button class="btn btn-primary" id="examNextQBtn" type="button">Next &rarr;</button>
             </div>
           </div>
 
@@ -443,7 +481,7 @@
     <div class="modal modal-md">
       <div class="modal-header">
         <h2 id="addModalTitle">Add Custom CPA Topic</h2>
-        <button class="icon-btn" id="closeAddModalBtn" aria-label="Close">&times;</button>
+        <button class="icon-btn" id="closeAddModalBtn" type="button" aria-label="Close">&times;</button>
       </div>
       <form id="addUnitForm" class="modal-body form-stack">
         <div class="form-row">
@@ -474,11 +512,11 @@
         </div>
         <div class="form-row">
           <label for="addUnitConcepts">Core Concepts (one per line)</label>
-          <textarea id="addUnitConcepts" rows="3" placeholder="Step 1: More-likely-than-not (>50%) recognition threshold"></textarea>
+          <textarea id="addUnitConcepts" rows="3" placeholder="Step 1: More-likely-than-not (&gt;50%) recognition threshold"></textarea>
         </div>
         <div class="form-row">
           <label for="addUnitFormulas">Key Formulas in LaTeX (one per line)</label>
-          <textarea id="addUnitFormulas" rows="2" placeholder="\text{Tax Benefit} = \text{Largest amount with } >50\% \text{ cumulative likelihood}"></textarea>
+          <textarea id="addUnitFormulas" rows="2" placeholder="\text{Tax Benefit} = \text{Largest amount with } &gt;50\% \text{ cumulative likelihood}"></textarea>
         </div>
         <div class="form-grid-2">
           <div class="form-row">
@@ -513,7 +551,7 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <h2 id="addLinkModalTitle">Add Resource</h2>
-        <button class="icon-btn" id="closeAddLinkModalBtn" aria-label="Close">&times;</button>
+        <button class="icon-btn" id="closeAddLinkModalBtn" type="button" aria-label="Close">&times;</button>
       </div>
       <form id="addLinkForm" class="modal-body form-stack">
         <input type="hidden" id="addLinkKind" value="video" />
@@ -542,7 +580,7 @@
     <div class="modal modal-md">
       <div class="modal-header">
         <h2 id="dataModalTitle">Device Persistence &amp; Cross-Device Sync</h2>
-        <button class="icon-btn" id="closeDataModalBtn" aria-label="Close">&times;</button>
+        <button class="icon-btn" id="closeDataModalBtn" type="button" aria-label="Close">&times;</button>
       </div>
       <div class="modal-body form-stack">
         <p class="muted-text">
@@ -553,15 +591,15 @@
           <h3>Move Progress to Phone or Laptop (1-Tap Sync)</h3>
           <p class="muted-text">Copy a personal Sync Link and open it on any phone or computer, or copy/paste a Recovery Code.</p>
           <div class="sync-actions-row">
-            <button class="btn btn-primary" id="copySyncLinkBtn">Copy 1-Tap Sync Link</button>
-            <button class="btn btn-subtle" id="shareSyncLinkBtn">Share to Phone</button>
-            <button class="btn btn-subtle" id="copyRecoveryCodeBtn">Copy Recovery Code</button>
+            <button class="btn btn-primary btn-sm" id="copySyncLinkBtn" type="button">Copy 1-Tap Sync Link</button>
+            <button class="btn btn-subtle btn-sm" id="shareSyncLinkBtn" type="button">Share to Phone</button>
+            <button class="btn btn-subtle btn-sm" id="copyRecoveryCodeBtn" type="button">Copy Recovery Code</button>
           </div>
           <div class="form-row" style="margin-top: 0.35rem;">
             <label for="restoreCodeInput">Restore from Sync Link or Recovery Code</label>
             <div class="sync-restore-row">
               <input type="text" id="restoreCodeInput" placeholder="Paste https://...?sync=... or CPANX1:..." autocomplete="off" />
-              <button class="btn btn-primary" id="restoreCodeBtn">Restore</button>
+              <button class="btn btn-primary btn-sm" id="restoreCodeBtn" type="button">Restore</button>
             </div>
           </div>
         </div>
@@ -570,12 +608,12 @@
           <div class="aside-card">
             <h3>Export JSON File</h3>
             <p class="muted-text">Download a standalone backup archive of all workpapers.</p>
-            <button class="btn btn-subtle" id="exportJsonBtn">Download JSON</button>
+            <button class="btn btn-subtle btn-sm" id="exportJsonBtn" type="button">Download JSON</button>
           </div>
           <div class="aside-card">
             <h3>Import JSON File</h3>
             <p class="muted-text">Restore progress and scores from a saved JSON file.</p>
-            <label class="btn btn-subtle" style="cursor: pointer;">
+            <label class="btn btn-subtle btn-sm" style="cursor: pointer;">
               <span>Choose JSON File</span>
               <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
             </label>
@@ -584,7 +622,7 @@
         <div class="aside-card danger-card">
           <h3>Reset Local Data</h3>
           <p class="muted-text">Clear saved progress, notes, and mock exam scores on this device.</p>
-          <button class="btn btn-danger" id="resetStateBtn">Reset All Data</button>
+          <button class="btn btn-danger btn-sm" id="resetStateBtn" type="button">Reset All Data</button>
         </div>
       </div>
     </div>
@@ -594,25 +632,25 @@
 
   <!-- Mobile Bottom Tab Bar -->
   <nav class="mobile-tabbar mobile-only" id="mobileTabbar" aria-label="Mobile navigation">
-    <button class="tab-btn active" id="tabFieldsBtn">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      <span>Blueprints</span>
+    <button class="tab-btn active" id="tabFieldsBtn" type="button">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      <span>Overview</span>
     </button>
-    <button class="tab-btn" id="tabExamBtn">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <button class="tab-btn" id="tabExamBtn" type="button">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
       <span>Exam</span>
     </button>
-    <button class="tab-btn" id="tabSearchBtn">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <button class="tab-btn" id="tabSearchBtn" type="button">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       <span>Search</span>
     </button>
-    <button class="tab-btn" id="tabPinnedBtn">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+    <button class="tab-btn" id="tabPinnedBtn" type="button">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
       <span>Flagged</span>
       <span class="tab-badge hidden" id="mobilePinnedBadge">0</span>
     </button>
-    <button class="tab-btn" id="tabMenuBtn">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <button class="tab-btn" id="tabMenuBtn" type="button">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       <span>Sections</span>
     </button>
   </nav>
@@ -622,6 +660,6 @@
   <script src="data/cpa_core.js"></script>
   <script src="data/cpa_disciplines.js"></script>
   <script src="data/cpa_exams.js"></script>
-  <script src="app.js?v=20261205d"></script>
+  <script src="app.js?v=20261206a"></script>
 </body>
 </html>
