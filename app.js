@@ -17,7 +17,8 @@
     lastUnitId: null,
     customUnits: [],     // user-created units
     customLinks: {},     // { [unitId]: { videos: [], resources: [] } }
-    examHistory: []      // [{ id, date, scopeLabel, mode, scaledScore, rawPct, mcqScore, tbsScore, durationSec }]
+    examHistory: [],     // [{ id, date, scopeLabel, mode, scaledScore, rawPct, mcqScore, tbsScore, durationSec }]
+    seenQuestions: { mcqs: [], tbs: [] }
   };
 
   const state = loadState();
@@ -31,7 +32,7 @@
     filterLevel: "all",
     filterStatus: "all",
     progressTab: "all",     // all | units | notes | exams
-    quickCheckState: {},    // { [unitId]: { selected: number|null, checked: boolean } }
+    quickCheckState: {},    // { [unitId]: { question: object|null, selected: number|null, checked: boolean } }
     examScope: "FAR",       // FAR | AUD | REG | BAR | ISC | TCP | CORE | ALL
     examSession: null,      // active runner state
     examLastResult: null,   // last graded result
@@ -86,7 +87,11 @@
       lastUnitId: parsed.lastUnitId || null,
       customUnits: Array.isArray(parsed.customUnits) ? parsed.customUnits : [],
       customLinks: parsed.customLinks || {},
-      examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : []
+      examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : [],
+      seenQuestions: {
+        mcqs: Array.isArray(parsed.seenQuestions?.mcqs) ? [...new Set(parsed.seenQuestions.mcqs)].slice(-2000) : [],
+        tbs: Array.isArray(parsed.seenQuestions?.tbs) ? [...new Set(parsed.seenQuestions.tbs)].slice(-500) : []
+      }
     };
   }
 
@@ -100,7 +105,9 @@
       Boolean(st.lastUnitId) ||
       (st.customUnits || []).length > 0 ||
       Object.keys(st.customLinks || {}).length > 0 ||
-      (st.examHistory || []).length > 0
+      (st.examHistory || []).length > 0 ||
+      (st.seenQuestions?.mcqs || []).length > 0 ||
+      (st.seenQuestions?.tbs || []).length > 0
     );
   }
 
@@ -280,6 +287,170 @@
     return window.CPA_EXAM_BANK || { mcqs: [], tbs: [] };
   }
 
+  function getQuestionGenerators() {
+    return window.CPA_QUESTION_GENERATORS || null;
+  }
+
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function shuffleMcqOptions(mcq) {
+    if (!mcq || !Array.isArray(mcq.options) || mcq.options.length < 2) return mcq;
+    const tagged = mcq.options.map((text, idx) => ({ text, isCorrect: idx === mcq.answerIndex }));
+    const shuffled = shuffleArray(tagged);
+    return {
+      ...mcq,
+      options: shuffled.map((t) => t.text),
+      answerIndex: shuffled.findIndex((t) => t.isCorrect)
+    };
+  }
+
+  function getSeenSet(kind) {
+    const arr = state.seenQuestions?.[kind];
+    return new Set(Array.isArray(arr) ? arr : []);
+  }
+
+  function markManySeen(kind, ids, skipSave = false) {
+    if (!ids || !ids.length) return;
+    if (!state.seenQuestions) state.seenQuestions = { mcqs: [], tbs: [] };
+    const limit = kind === "tbs" ? 500 : 2000;
+    const merged = [...(state.seenQuestions[kind] || [])];
+    const existing = new Set(merged);
+    for (const id of ids) {
+      if (id && !existing.has(id)) {
+        existing.add(id);
+        merged.push(id);
+      }
+    }
+    state.seenQuestions[kind] = merged.slice(-limit);
+    if (!skipSave) saveState();
+  }
+
+  function drawUnitMcq(unitId, excludeId = null, sessionSeen = null) {
+    const bank = getExamBank();
+    const gen = getQuestionGenerators();
+    const staticPool = bank.mcqs.filter((m) => m.unitId === unitId);
+    const seen = getSeenSet("mcqs");
+    if (sessionSeen) sessionSeen.forEach((id) => seen.add(id));
+    if (excludeId) seen.add(excludeId);
+
+    const unseenStatic = staticPool.filter((m) => !seen.has(m.id));
+    const hasGen = Boolean(gen && gen.hasMcqGenerator(unitId));
+
+    // Alternate / mix unseen static conceptual questions with freshly parameterized numerical variations
+    if (unseenStatic.length > 0 && hasGen && Math.random() < 0.45) {
+      const generated = gen.generateMcq(unitId, seen);
+      if (generated) return generated;
+    }
+
+    if (unseenStatic.length > 0) {
+      const picked = unseenStatic[Math.floor(Math.random() * unseenStatic.length)];
+      return shuffleMcqOptions(picked);
+    }
+
+    if (hasGen) {
+      const generated = gen.generateMcq(unitId, seen);
+      if (generated) return generated;
+    }
+
+    // All static MCQs for this unit have been seen and no parametric generator exists -> reset only this unit's static IDs
+    const unitStaticIds = new Set(staticPool.map((m) => m.id));
+    if (state.seenQuestions?.mcqs?.length) {
+      state.seenQuestions.mcqs = state.seenQuestions.mcqs.filter((id) => !unitStaticIds.has(id));
+      saveState();
+    }
+    const fallbackPool = staticPool.filter((m) => m.id !== excludeId);
+    const finalPool = fallbackPool.length ? fallbackPool : staticPool;
+    if (!finalPool.length) return null;
+    const picked = finalPool[Math.floor(Math.random() * finalPool.length)];
+    return shuffleMcqOptions(picked);
+  }
+
+  function drawExamItems(scope, includeMcq, includeTbs) {
+    const bank = getExamBank();
+    const gen = getQuestionGenerators();
+    const targetSections =
+      scope === "ALL"
+        ? ["FAR", "AUD", "REG", "BAR", "ISC", "TCP"]
+        : scope === "CORE"
+          ? ["FAR", "AUD", "REG"]
+          : [scope];
+
+    const mcqs = [];
+    const tbs = [];
+    const drawnMcqIds = [];
+    const drawnTbsIds = [];
+    const sessionMcqSeen = new Set();
+    const sessionTbsSeen = new Set();
+
+    for (const sec of targetSections) {
+      if (includeMcq) {
+        const secMcqs = bank.mcqs.filter((m) => m.section === sec);
+        const unitIds = shuffleArray([...new Set(secMcqs.map((m) => m.unitId))]);
+        const targetCount = Math.min(10, Math.max(unitIds.length, 10));
+
+        for (let i = 0; i < targetCount; i++) {
+          const uid = unitIds[i % unitIds.length];
+          const item = drawUnitMcq(uid, null, sessionMcqSeen);
+          if (item) {
+            sessionMcqSeen.add(item.id);
+            drawnMcqIds.push(item.id);
+            mcqs.push({ type: "mcq", item });
+          }
+        }
+      }
+
+      if (includeTbs) {
+        const secStaticTbs = bank.tbs.filter((t) => t.section === sec);
+        const seenTbs = getSeenSet("tbs");
+        sessionTbsSeen.forEach((id) => seenTbs.add(id));
+        const unseenStaticTbs = shuffleArray(secStaticTbs.filter((t) => !seenTbs.has(t.id)));
+        const hasTbsGen = Boolean(gen && gen.getSupportedTbsSections().includes(sec));
+
+        for (let slot = 0; slot < 2; slot++) {
+          let chosen = null;
+          // Prefer mixing unseen static TBS + fresh parametric TBS so every exam feels unique
+          if (slot === 1 && hasTbsGen) {
+            chosen = gen.generateTbs(sec, seenTbs);
+          }
+          if (!chosen && unseenStaticTbs.length > 0) {
+            chosen = unseenStaticTbs.shift();
+          }
+          if (!chosen && hasTbsGen) {
+            chosen = gen.generateTbs(sec, seenTbs);
+          }
+          if (!chosen && secStaticTbs.length > 0) {
+            // Reset only this section's static TBS history
+            const secIds = new Set(secStaticTbs.map((t) => t.id));
+            if (state.seenQuestions?.tbs?.length) {
+              state.seenQuestions.tbs = state.seenQuestions.tbs.filter((id) => !secIds.has(id));
+            }
+            const remaining = secStaticTbs.filter((t) => !sessionTbsSeen.has(t.id));
+            chosen = remaining[0] || secStaticTbs[slot % secStaticTbs.length];
+          }
+          if (chosen) {
+            seenTbs.add(chosen.id);
+            sessionTbsSeen.add(chosen.id);
+            drawnTbsIds.push(chosen.id);
+            tbs.push({ type: "tbs", item: chosen });
+          }
+        }
+      }
+    }
+
+    // Persist drawn IDs immediately so back-to-back mock exams never repeat
+    markManySeen("mcqs", drawnMcqIds, true);
+    markManySeen("tbs", drawnTbsIds, false);
+
+    return { mcqs, tbs };
+  }
+
   function getSectionById(sectionId) {
     return getSections().find((s) => s.id === sectionId) || null;
   }
@@ -439,7 +610,7 @@
     const bank = getExamBank();
     const mcqCount = bank.mcqs.length;
     const tbsCount = bank.tbs.length;
-    if ($("statResources")) $("statResources").textContent = `${mcqCount} MCQs · ${tbsCount} TBSs`;
+    if ($("statResources")) $("statResources").textContent = `${mcqCount}+ MCQs · ${tbsCount}+ TBSs`;
 
     if ($("statAvgScore")) {
       if (state.examHistory.length > 0) {
@@ -1206,15 +1377,21 @@
     const block = $("unitQuickCheckBlock");
     const card = $("unitQuickCheckCard");
     if (!block || !card) return;
-    const bank = getExamBank();
-    const mcq = bank.mcqs.find((m) => m.unitId === unitId);
-    if (!mcq) {
-      block.classList.add("hidden");
-      return;
+
+    let qState = ui.quickCheckState[unitId];
+    if (!qState || !qState.question) {
+      const drawn = drawUnitMcq(unitId);
+      if (!drawn) {
+        block.classList.add("hidden");
+        return;
+      }
+      qState = { question: drawn, selected: null, checked: false };
+      ui.quickCheckState[unitId] = qState;
     }
+
+    const mcq = qState.question;
     block.classList.remove("hidden");
 
-    const qState = ui.quickCheckState[unitId] || { selected: null, checked: false };
     const letters = ["A", "B", "C", "D"];
 
     card.innerHTML = `
@@ -1241,7 +1418,8 @@
       </div>
       <div style="display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap;">
         <button class="btn btn-primary btn-xs" id="qcCheckBtn" ${qState.selected === null ? "disabled" : ""}>Check Answer</button>
-        ${qState.checked ? `<button class="btn btn-subtle btn-xs" id="qcResetBtn">Reset Question</button>` : ""}
+        ${qState.checked ? `<button class="btn btn-subtle btn-xs" id="qcResetBtn">Reset</button>` : ""}
+        <button class="btn btn-subtle btn-xs" id="qcNextBtn" type="button">Next Question &rarr;</button>
       </div>
       ${
         qState.checked
@@ -1335,7 +1513,6 @@
   }
 
   function startExamSession() {
-    const bank = getExamBank();
     const scope = ui.examScope || "FAR";
     const formatSel = $("examIncludeTbs")?.value || "both";
     const includeMcq = formatSel !== "tbs";
@@ -1343,19 +1520,7 @@
     const rawMode = $("examModeSelect")?.value || "exam";
     const mode = rawMode === "study" || rawMode === "untimed" ? "untimed" : "timed";
 
-    const matchSection = (sec) => {
-      if (scope === "ALL") return true;
-      if (scope === "CORE") return sec === "FAR" || sec === "AUD" || sec === "REG";
-      return sec === scope;
-    };
-
-    const mcqs = includeMcq
-      ? bank.mcqs.filter((m) => matchSection(m.section)).map((m) => ({ type: "mcq", item: m }))
-      : [];
-
-    const tbs = includeTbs
-      ? bank.tbs.filter((t) => matchSection(t.section)).map((t) => ({ type: "tbs", item: t }))
-      : [];
+    const { mcqs, tbs } = drawExamItems(scope, includeMcq, includeTbs);
 
     const items = [...mcqs, ...tbs];
     if (!items.length) {
@@ -2185,25 +2350,37 @@
       if (qcOpt) {
         const uid = qcOpt.dataset.qcUnit;
         const idx = Number(qcOpt.dataset.qcIdx);
-        ui.quickCheckState[uid] = { selected: idx, checked: false };
+        const cur = ui.quickCheckState[uid] || { question: drawUnitMcq(uid), selected: null, checked: false };
+        ui.quickCheckState[uid] = { ...cur, selected: idx, checked: false };
         renderUnitQuickCheck(uid);
         return;
       }
       if (e.target.id === "qcCheckBtn" && ui.unitId) {
         const cur = ui.quickCheckState[ui.unitId];
-        if (cur && cur.selected !== null) {
+        if (cur && cur.selected !== null && cur.question) {
           cur.checked = true;
-          const mcq = getExamBank().mcqs.find((m) => m.unitId === ui.unitId);
-          if (mcq && cur.selected === mcq.answerIndex) {
+          markManySeen("mcqs", [cur.question.id], true);
+          if (cur.selected === cur.question.answerIndex) {
             state.quickChecks[ui.unitId] = true;
-            saveState();
           }
+          saveState();
           renderUnitQuickCheck(ui.unitId);
         }
         return;
       }
       if (e.target.id === "qcResetBtn" && ui.unitId) {
-        ui.quickCheckState[ui.unitId] = { selected: null, checked: false };
+        const cur = ui.quickCheckState[ui.unitId];
+        if (cur) {
+          ui.quickCheckState[ui.unitId] = { ...cur, selected: null, checked: false };
+        }
+        renderUnitQuickCheck(ui.unitId);
+        return;
+      }
+      if (e.target.id === "qcNextBtn" && ui.unitId) {
+        const prev = ui.quickCheckState[ui.unitId]?.question;
+        if (prev?.id) markManySeen("mcqs", [prev.id], false);
+        const nextMcq = drawUnitMcq(ui.unitId, prev?.id || null);
+        ui.quickCheckState[ui.unitId] = { question: nextMcq, selected: null, checked: false };
         renderUnitQuickCheck(ui.unitId);
         return;
       }
@@ -2448,6 +2625,7 @@
     $("resetStateBtn")?.addEventListener("click", () => {
       if (!confirm("Reset all CPA Nexus mastery checkmarks, notes, and mock exam scores?")) return;
       Object.assign(state, structuredClone(DEFAULT_STATE));
+      ui.quickCheckState = {};
       saveState();
       closeModal("dataModalBackdrop");
       ui.examSession = null;
